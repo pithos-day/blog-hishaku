@@ -114,7 +114,7 @@ export function rehypeShokaAttrs() {
         }
 
         if (textNode) {
-          const match = textNode.value.match(/\{([^}]+)\}\s*$/);
+          const match = textNode.value.match(/(?<!\])\{([^}]+)\}\s*$/);
           if (match) {
             applyAttrs(node, parseAttrs(match[1]));
             textNode.value = textNode.value.slice(0, match.index).trimEnd();
