@@ -91,7 +91,10 @@ function renderFallbackCard(ogData: OGData, domain: string): string {
 </div>`;
 }
 
-/** OG リンクプレビューカード (メタデータ欠落時はフォールバックカード) */
+/**
+ * OG リンクプレビューカード (メタデータ欠落時はフォールバックカード)。
+ * 画面幅に関わらず「左に文字・右にサムネイル」の横並びにし、カードの高さを文字の分に抑える。
+ */
 export function renderLinkPreview(ogData: OGData): string {
   const { originUrl, url, title, description, image, logo, error } = ogData;
   const domain = getDomain(url);
@@ -111,20 +114,20 @@ export function renderLinkPreview(ogData: OGData): string {
 
   return `<div class="link-preview-block not-prose" data-state="success">
   <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="group block overflow-hidden rounded-lg border border-border transition-all hover:border-accent/50 hover:shadow-md">
-    <div class="bg-surface flex md:flex-col flex-row">
-      <div class="flex-1 p-4">
-        <div class="mb-2 flex items-center gap-2">
+    <div class="bg-surface flex flex-row">
+      <div class="flex min-w-0 flex-1 flex-col justify-center p-3 sm:p-4">
+        <div class="mb-1.5 flex items-center gap-2">
           ${safeLogo ? `<img src="${safeLogo}" alt="" class="h-4 w-4 shrink-0" loading="lazy" aria-hidden="true" referrerpolicy="no-referrer" />` : ''}
           <span class="text-fg-muted truncate text-xs font-medium">${safeDomain}</span>
         </div>
-        <div class="text-fg mb-2 line-clamp-2 font-semibold leading-tight">${safeTitle}</div>
-        ${safeDescription ? `<p class="text-fg-muted mb-3 line-clamp-2 text-sm">${safeDescription}</p>` : ''}
-        <div class="text-accent flex items-center gap-1 text-xs">
+        <div class="text-fg mb-1.5 line-clamp-2 font-semibold leading-snug">${safeTitle}</div>
+        ${safeDescription ? `<p class="text-fg-muted mb-2 hidden text-sm sm:line-clamp-1">${safeDescription}</p>` : ''}
+        <div class="text-accent flex min-w-0 items-center gap-1 text-xs">
           <span class="truncate">${safeOriginUrl}</span>
           <svg class="h-3 w-3 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden="true" viewBox="0 0 12 12"><path fill="currentColor" d="M4 3.5a.5.5 0 0 0-.5.5v4a.5.5 0 0 0 .5.5h4a.5.5 0 0 0 .5-.5v-.25a.75.75 0 0 1 1.5 0V8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h.25a.75.75 0 0 1 0 1.5zm2.75 0a.75.75 0 0 1 0-1.5h2.5a.75.75 0 0 1 .75.75v2.5a.75.75 0 0 1-1.5 0v-.69L7.28 5.78a.75.75 0 0 1-1.06-1.06L7.44 3.5z"/></svg>
         </div>
       </div>
-      ${safeImage ? `<div class="link-preview-image-container bg-border relative shrink-0 w-80 md:w-full md:max-h-48 aspect-[1200/630] md:aspect-auto"><img src="${safeImage}" alt="${safeTitleAttribute}" class="link-preview-image h-full w-full object-cover" loading="lazy" referrerpolicy="no-referrer" /></div>` : ''}
+      ${safeImage ? `<div class="link-preview-image-container bg-border relative w-24 shrink-0 sm:w-48"><img src="${safeImage}" alt="${safeTitleAttribute}" class="link-preview-image absolute inset-0 h-full w-full object-cover" loading="lazy" referrerpolicy="no-referrer" /></div>` : ''}
     </div>
   </a>
 </div>`;
