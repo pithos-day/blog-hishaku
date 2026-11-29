@@ -3,6 +3,20 @@
 このプロジェクトの主な変更点を記録する。
 形式は [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) に、バージョニングは [Semantic Versioning](https://semver.org/lang/ja/) に従う。
 
+## [1.3.0] - 2026-11-30
+
+### Added
+
+- 同じサイズの画像 2 枚を重ね、バーを動かして比べる `{% compare %}` タグを追加（`before` / `after` / `beforeLabel` / `afterLabel` / `caption` / `position` を指定でき、`content.enableShokaHexoTags` で切り替え）
+
+### Changed
+
+- リンクカードを、画面幅にかかわらず左に文字・右にサムネイルの横並びで表示するように変更（狭い画面では説明文を省いてカードの高さを抑える）
+
+### Fixed
+
+- リスト項目の末尾に書いたインライン属性（`[テキスト]{.label}`）が、span ではなく li 自体に付与される問題を修正
+
 ## [1.2.1] - 2026-11-20
 
 ### Changed
@@ -136,6 +150,7 @@
 - Umami によるアクセス解析の設定
 - Cloudflare へのデプロイ対応
 
+[1.3.0]: https://github.com/pithos-day/blog-hishaku/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/pithos-day/blog-hishaku/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/pithos-day/blog-hishaku/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/pithos-day/blog-hishaku/compare/v1.1.0...v1.1.1
