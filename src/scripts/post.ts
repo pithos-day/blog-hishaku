@@ -76,6 +76,35 @@ const setupSpoilers = (): void => {
   }
 };
 
+/**
+ * {% compare %} の画像比較: スライダーの値をバーの位置 (--compare-pos) に反映する。
+ * range の標準のポインター操作はつまみからしかドラッグできないブラウザがある (iOS Safari など) ため、
+ * ポインター操作は押した位置から値を求める。キーボード操作は range の標準の挙動に任せる。
+ */
+const setupImageCompare = (): void => {
+  for (const range of document.querySelectorAll<HTMLInputElement>('.image-compare-range')) {
+    const figure = range.closest<HTMLElement>('.image-compare');
+    if (!figure) continue;
+    const sync = () => figure.style.setProperty('--compare-pos', `${range.value}%`);
+    const setFromPointer = (event: PointerEvent) => {
+      const rect = range.getBoundingClientRect();
+      const percent = ((event.clientX - rect.left) / rect.width) * 100;
+      range.value = String(Math.min(100, Math.max(0, percent)));
+      sync();
+    };
+    range.addEventListener('input', sync);
+    range.addEventListener('pointerdown', (event) => {
+      range.setPointerCapture(event.pointerId);
+      setFromPointer(event);
+    });
+    range.addEventListener('pointermove', (event) => {
+      if (range.hasPointerCapture(event.pointerId)) setFromPointer(event);
+    });
+    // 戻る操作でブラウザが入力値を復元した場合にも、バーの位置を値に合わせる
+    sync();
+  }
+};
+
 /** コードブロック強化: 折りたたみ・コピー・全画面 */
 const setupCodeBlocks = (): void => {
   for (const frame of document.querySelectorAll<HTMLElement>('.code-frame')) {
@@ -134,5 +163,6 @@ export const initPostEnhancements = (): void => {
   if (content.smoothScroll) setupSmoothScroll();
   setupTabs();
   setupSpoilers();
+  setupImageCompare();
   if (content.enhanceCodeBlock) setupCodeBlocks();
 };

@@ -3,12 +3,24 @@
  * - `loading="lazy"` / `decoding="async"` を付与
  * - alt がある場合は figcaption を生成 (JS 無効でも CSS 表示のみなので常に有効)
  * - <a> 内の画像はリンクを壊さないよう figure ラップせず属性のみ付与
+ * - `{% compare %}` の画像はプリプロセッサが属性まで組み立て済みのため触らない
  * - figure のみで構成された <p> を unwrap (不正な <p><figure> 入れ子を解消)
  * - .cache/lqips.json があれば背景グラデーション (LQIP) を付与
  */
 import type { Element, Root, Text } from 'hast';
 import { SKIP, visit } from 'unist-util-visit';
 import { getLqipGradient } from '../lqip';
+
+/** `{% compare %}` の画像に付くクラス (renderImageCompare が付与) */
+const COMPARE_IMAGE_CLASS = 'image-compare-img';
+
+/** 要素のクラス名一覧 (生 HTML 由来は className、属性構文由来は class に入る) */
+function classNames(node: Element): string[] {
+  return [node.properties.className, node.properties.class]
+    .flatMap((value) => (Array.isArray(value) ? value : String(value ?? '').split(/\s+/)))
+    .map(String)
+    .filter(Boolean);
+}
 
 export function rehypeImagePlaceholder() {
   return (tree: Root) => {
@@ -22,6 +34,8 @@ export function rehypeImagePlaceholder() {
       const existingClass = Array.isArray(node.properties.class)
         ? node.properties.class.join(' ')
         : String(node.properties.class ?? '');
+
+      if (classNames(node).includes(COMPARE_IMAGE_CLASS)) return;
 
       if (parent.type === 'element' && parent.tagName === 'a') {
         node.properties = {

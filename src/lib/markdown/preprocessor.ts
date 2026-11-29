@@ -4,7 +4,7 @@
  * 以下の構文は標準 Markdown/GFM と衝突するため、パース前に HTML へ変換する:
  * - `+++style Title`  → thematicBreak として解釈されてしまう
  * - `~sub~`           → GFM の strikethrough と衝突する
- * - `{% links %}` の YAML 中身 → Markdown のリストとして解釈されてしまう
+ * - `{% links %}` `{% compare %}` の YAML 中身 → Markdown のリストや段落として解釈されてしまう
  * - `:::type` / `;;id name` の中身にリストを含むと入れ子が壊れる
  *
  * インライン構文 (++ins++ ==mark== !!spoiler!! ルビ) は Markdown と衝突しないため
@@ -14,9 +14,11 @@ import { parse as parseYaml } from 'yaml';
 import { escapeHtml } from './escape';
 import {
   type FriendLinkData,
+  type ImageCompareData,
   type MediaItem,
   renderAudioMedia,
   renderFriendLinks,
+  renderImageCompare,
   renderVideoMedia,
 } from './renderers';
 import { SHOKA_RUBY_PATTERN } from './ruby-pattern';
@@ -44,7 +46,7 @@ function noteIconSvg(style: string): string {
 export interface PreprocessOptions {
   /** `:::` `+++` `;;;` ブロック構文を有効化 */
   containers?: boolean;
-  /** `{% links %}` `{% media %}` Hexo タグを有効化 */
+  /** `{% links %}` `{% media %}` `{% compare %}` Hexo タグを有効化 */
   hexoTags?: boolean;
   /** `~sub~` `^sup^` を有効化 (enableShokaEffects がゲート) */
   superSub?: boolean;
@@ -315,6 +317,38 @@ function handleMediaTag(
   return { next, output };
 }
 
+/** `{% compare %} ... {% endcompare %}` の YAML を画像比較スライダーに変換 */
+function handleCompareTag(
+  lines: string[],
+  start: number,
+  opts: PreprocessOptions,
+): ParsedBlock | null {
+  if (opts.hexoTags === false) return null;
+  if (lines[start].trim() !== '{% compare %}') return null;
+  // YAML はネストしないため開き側の判定は常に false (links と同じ収集)
+  const { inner, next } = collectBlock(
+    lines,
+    start + 1,
+    () => false,
+    (l) => l.trim() === '{% endcompare %}',
+  );
+  const output: string[] = [];
+  try {
+    const data = parseYaml(inner.join('\n')) as ImageCompareData | null;
+    const html = data && typeof data === 'object' ? renderImageCompare(data) : '';
+    if (html) {
+      output.push('');
+      output.push(html);
+      output.push('');
+    } else {
+      output.push('<!-- compare には before と after の画像パスが必要です -->');
+    }
+  } catch {
+    output.push('<!-- compare YAML の解析に失敗しました -->');
+  }
+  return { next, output };
+}
+
 function processBlocks(text: string, opts: PreprocessOptions, depth = 0): string {
   if (depth >= MAX_CONTAINER_DEPTH) return text;
   const lines = text.split(/\r?\n/);
@@ -387,6 +421,14 @@ function processBlocks(text: string, opts: PreprocessOptions, depth = 0): string
       flushTabs();
       output.push(...media.output);
       i = media.next;
+      continue;
+    }
+
+    const compare = handleCompareTag(lines, i, opts);
+    if (compare) {
+      flushTabs();
+      output.push(...compare.output);
+      i = compare.next;
       continue;
     }
 

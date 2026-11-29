@@ -1,3 +1,5 @@
+import { t } from '../../i18n';
+import { getLqipGradient } from '../lqip';
 import { escapeHtml, sanitizeCssColor } from './escape';
 
 /** `{% links %}` タグ内の 1 件分 */
@@ -80,4 +82,80 @@ export function renderVideoMedia(items: MediaItem[]): string {
     });
   if (videos.length === 0) return '';
   return videos.join('\n');
+}
+
+/** `{% compare %}` タグの中身 */
+export interface ImageCompareData {
+  before?: unknown;
+  after?: unknown;
+  beforeLabel?: unknown;
+  afterLabel?: unknown;
+  caption?: unknown;
+  position?: unknown;
+}
+
+/** `position` に書けるキーワードと、バーの初期位置 (%) の対応 */
+const COMPARE_POSITIONS: Record<string, number> = { left: 0, center: 50, right: 100 };
+const DEFAULT_COMPARE_POSITION = COMPARE_POSITIONS.center;
+
+/** `position` (left / center / right か 0〜100 の数値) をバーの初期位置 (%) にする */
+function parseComparePosition(value: unknown): number {
+  if (typeof value === 'number' && value >= 0 && value <= 100) return value;
+  if (typeof value === 'string' && Object.hasOwn(COMPARE_POSITIONS, value)) {
+    return COMPARE_POSITIONS[value];
+  }
+  return DEFAULT_COMPARE_POSITION;
+}
+
+/** 空でない文字列だけを返す (YAML で数値や配列を書かれた場合は無視する) */
+function nonEmptyString(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
+}
+
+/** 比較用の画像 1 枚分の img 要素 */
+function compareImage(side: 'before' | 'after', src: string, alt: string): string {
+  const gradient = getLqipGradient(src);
+  const style = gradient ? ` style="background-image:${escapeHtml(gradient)}"` : '';
+  return (
+    `<img class="image-compare-img image-compare-${side}" src="${escapeHtml(src)}"` +
+    ` alt="${escapeHtml(alt)}" loading="lazy" decoding="async"${style}>`
+  );
+}
+
+/**
+ * 同じサイズの画像 2 枚を、中央のバーを動かして比べる figure にする。
+ * after を before の上に重ね、`--compare-pos` より左を clip-path で隠す。
+ * 操作は透明な range 入力が受け持つ (キーボード・タッチにもそのまま対応する)。
+ * before / after のどちらかが無ければ空文字を返す。
+ */
+export function renderImageCompare(data: ImageCompareData): string {
+  const before = nonEmptyString(data.before);
+  const after = nonEmptyString(data.after);
+  if (!before || !after) return '';
+
+  const beforeLabel = nonEmptyString(data.beforeLabel);
+  const afterLabel = nonEmptyString(data.afterLabel);
+  const caption = nonEmptyString(data.caption);
+  const position = parseComparePosition(data.position);
+
+  const label = (side: 'before' | 'after', text: string | undefined) =>
+    text
+      ? `<span class="image-compare-label image-compare-label-${side}">${escapeHtml(text)}</span>`
+      : '';
+
+  // 空行を挟むと Markdown の HTML ブロックが途切れるため、1 行にまとめて出力する
+  return [
+    `<figure class="image-compare" style="--compare-pos:${position}%">`,
+    '<div class="image-compare-frame">',
+    compareImage('before', before, beforeLabel ?? t('compare.before')),
+    compareImage('after', after, afterLabel ?? t('compare.after')),
+    label('before', beforeLabel),
+    label('after', afterLabel),
+    '<span class="image-compare-handle" aria-hidden="true"></span>',
+    `<input class="image-compare-range" type="range" min="0" max="100" step="any" value="${position}"` +
+      ` autocomplete="off" aria-label="${escapeHtml(t('compare.slider'))}">`,
+    '</div>',
+    caption ? `<figcaption class="image-compare-caption">${escapeHtml(caption)}</figcaption>` : '',
+    '</figure>',
+  ].join('');
 }

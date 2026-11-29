@@ -1,7 +1,7 @@
 ---
 title: フレンドリンク・メディア・リンク埋め込み
 date: 2026-10-04 13:00:00
-description: Hexoタグ風構文のフレンドリンク、動画・音声ブロック、独行URLのOGPカード埋め込みを紹介する記事です。
+description: Hexoタグ風構文のフレンドリンク、動画・音声ブロック、画像比較スライダー、独行URLのOGPカード埋め込みを紹介する記事です。
 tags:
   - サンプル
   - 構文
@@ -67,6 +67,35 @@ blog-hishaku には、Hexo のタグプラグインに似た構文が用意さ�
     - https://example.com/track/1
     - https://example.com/track/2
 {% endmedia %}
+
+## 画像比較 `{% compare %}`
+
+同じサイズの画像 2 枚を重ね、中央のバーを左右に動かして比べられます。左側に `before`、右側に `after` の画像が出ます。バーはドラッグのほか、画像のクリックやキーボードの矢印キーでも動かせます。
+
+{% compare %}
+before: /img/plum-mono.webp
+after: /img/plum.webp
+beforeLabel: モノクロ
+afterLabel: カラー
+caption: 梅 — モノクロとカラーの比較
+{% endcompare %}
+
+`position` を指定すると、バーの初期位置を変えられます。`right` にすると、最初は `before` の画像だけが見えます。
+
+{% compare %}
+before: /img/plum-mono.webp
+after: /img/plum.webp
+position: right
+{% endcompare %}
+
+| フィールド | 必須 | 説明 |
+| --- | --- | --- |
+| `before` | あり | 左側に出す画像のパス |
+| `after` | あり | 右側に出す画像のパス (`before` と同じサイズにする) |
+| `beforeLabel` | - | 左上に出すラベル (画像の代替テキストにも使う) |
+| `afterLabel` | - | 右上に出すラベル (画像の代替テキストにも使う) |
+| `caption` | - | 画像の下に出すキャプション |
+| `position` | - | バーの初期位置。`left` / `center` / `right` か 0〜100 の数値 (既定は `center`) |
 
 ## リンク埋め込み
 

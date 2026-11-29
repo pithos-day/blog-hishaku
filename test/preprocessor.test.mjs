@@ -74,6 +74,46 @@ test('preprocessShokaMarkdown: {% media video %} を figure 要素に変換', ()
   assert.match(actual, /<video controls preload="metadata" src="https:\/\/example\.com\/v">/);
 });
 
+test('preprocessShokaMarkdown: {% compare %} を画像比較の figure に変換', () => {
+  const actual = p(
+    '{% compare %}\nbefore: /img/a.webp\nafter: /img/b.webp\nbeforeLabel: 前\nafterLabel: 後\ncaption: 比較\n{% endcompare %}',
+  ).trim();
+  assert.match(actual, /^<figure class="image-compare" style="--compare-pos:50%">/);
+  assert.match(
+    actual,
+    /<img class="image-compare-img image-compare-before" src="\/img\/a\.webp" alt="前"/,
+  );
+  assert.match(
+    actual,
+    /<img class="image-compare-img image-compare-after" src="\/img\/b\.webp" alt="後"/,
+  );
+  assert.match(actual, /<span class="image-compare-label image-compare-label-before">前<\/span>/);
+  assert.match(actual, /<input class="image-compare-range" type="range"[^>]* value="50"/);
+  assert.match(actual, /<figcaption class="image-compare-caption">比較<\/figcaption>/);
+  // 空行で HTML ブロックが途切れないよう 1 行で出力する
+  assert.doesNotMatch(actual, /\n/);
+});
+
+test('preprocessShokaMarkdown: compare の position でバーの初期位置を決める', () => {
+  const position = (value) =>
+    p(`{% compare %}\nbefore: /a.webp\nafter: /b.webp\nposition: ${value}\n{% endcompare %}`).match(
+      /--compare-pos:([\d.]+)%/,
+    )?.[1];
+  assert.equal(position('left'), '0');
+  assert.equal(position('center'), '50');
+  assert.equal(position('right'), '100');
+  assert.equal(position('30'), '30');
+  // 不正な値は中央に戻す
+  assert.equal(position('top'), '50');
+  assert.equal(position('150'), '50');
+});
+
+test('preprocessShokaMarkdown: compare は before か after が無ければ出力しない', () => {
+  const actual = p('{% compare %}\nbefore: /a.webp\n{% endcompare %}').trim();
+  assert.doesNotMatch(actual, /image-compare/);
+  assert.match(actual, /^<!--/);
+});
+
 test('preprocessShokaMarkdown: collapse 内の :::note を入れ子で変換', () => {
   const actual = p('+++success 開く\n:::note\n内側\n:::\n+++').trim();
   assert.match(actual, /^<details class="collapse-block collapse-success">/);

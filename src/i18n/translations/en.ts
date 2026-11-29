@@ -115,6 +115,11 @@ export const uiStrings: DefaultUIStrings = {
   // ── 埋め込み ────────────────────────────────────────────────
   'embed.viewOnTwitter': 'View on Twitter',
 
+  // Image compare ({% compare %})
+  'compare.before': 'Before',
+  'compare.after': 'After',
+  'compare.slider': 'Comparison position',
+
   // ── 目次 ────────────────────────────────────────────────────
   'toc.title': 'Contents',
 

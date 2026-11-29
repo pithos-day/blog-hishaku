@@ -119,7 +119,7 @@ content:
   enableShokaEffects: true # ++下線++ ==ハイライト== ~下添字~ ^上添字^
   enableShokaSpoiler: true # !!隠し文字!!
   enableShokaRuby: true # {漢字^かんじ} ルビ
-  enableShokaHexoTags: true # {% links %} {% media %} Hexo タグ
+  enableShokaHexoTags: true # {% links %} {% media %} {% compare %} Hexo タグ
   enableMath: true # $数式$ KaTeX
   enableCodeMeta: true # コードブロックメタ (title, mark)
   enableShareButtons: true # 記事の下部にシェアボタン (ツイート / URL コピー)

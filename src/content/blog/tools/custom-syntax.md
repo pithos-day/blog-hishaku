@@ -274,6 +274,14 @@ $$
   url: https://example.com/sample.mp4
 {% endmedia %}
 
+### 画像比較
+
+{% compare %}
+before: /img/plum-mono.webp
+after: /img/plum.webp
+position: left
+{% endcompare %}
+
 ## 属性構文
 
 インライン属性: [テキスト]{.wavy} のように、要素にクラスを直接付与できます。
