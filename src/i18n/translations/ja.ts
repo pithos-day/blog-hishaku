@@ -111,6 +111,7 @@ export const uiStrings = {
   'compare.before': '変更前',
   'compare.after': '変更後',
   'compare.slider': '比較位置',
+  'compare.zoom': '比較画像を拡大表示',
 
   // ── 目次 ────────────────────────────────────────────────────
   'toc.title': '目次',

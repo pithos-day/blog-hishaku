@@ -76,17 +76,69 @@ const setupSpoilers = (): void => {
   }
 };
 
+/** lucide の zoom-in / x アイコン (Icon コンポーネントはクライアントで使えないため SVG を直接書く) */
+const ZOOM_ICON =
+  '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/></svg>';
+const CLOSE_ICON =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+
+/** アイコンだけのボタンを作る (読み上げ用のラベルは aria-label と title に入れる) */
+const createIconButton = (className: string, label: string, icon: string): HTMLButtonElement => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = className;
+  button.setAttribute('aria-label', label);
+  button.title = label;
+  button.innerHTML = icon;
+  return button;
+};
+
+/**
+ * 比較スライダーの拡大表示。右上のズームボタンで、比較できる状態のまま <dialog> に移して大きく表示する。
+ * dialog は figure の中に置くため、figure の --compare-pos と .prose 配下のスタイルをそのまま引き継ぐ。
+ * 閉じたら枠を figure の先頭 (もとの位置) に戻す。
+ */
+const setupImageCompareZoom = (figure: HTMLElement, frame: HTMLElement): void => {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'image-compare-dialog';
+  dialog.setAttribute('aria-label', t('compare.zoom'));
+  const closeButton = createIconButton('lightbox-close', t('common.close'), CLOSE_ICON);
+  dialog.append(closeButton);
+  figure.append(dialog);
+
+  const zoomButton = createIconButton('image-compare-zoom', t('compare.zoom'), ZOOM_ICON);
+  frame.append(zoomButton);
+
+  zoomButton.addEventListener('click', () => {
+    dialog.prepend(frame);
+    dialog.showModal();
+    document.body.style.overflow = 'hidden';
+  });
+  closeButton.addEventListener('click', () => dialog.close());
+  // 枠の外 (backdrop) のクリックで閉じる
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+  dialog.addEventListener('close', () => {
+    figure.prepend(frame);
+    document.body.style.overflow = '';
+    zoomButton.focus({ preventScroll: true });
+  });
+};
+
 /**
  * {% compare %} の画像比較: スライダーの値をバーの位置 (--compare-pos) に反映する。
- * ポインター操作はつまみのドラッグで受け、押した位置から値を求める。
+ * 画像を押すとその位置へバーが移り、そのままドラッグできる。押した位置から値を求めるのは、
+ * range の標準のポインター操作がつまみからしかドラッグできないブラウザ (iOS Safari など) があるため。
+ * 右クリックは奪わず、その位置に見えている画像のコンテキストメニューを出す
+ * (after は clip-path で隠れた側にはイベントが届かない)。
  * キーボード操作とスクリーンリーダーは、見えない range 入力の標準の挙動に任せる。
  */
 const setupImageCompare = (): void => {
   for (const figure of document.querySelectorAll<HTMLElement>('.image-compare')) {
     const frame = figure.querySelector<HTMLElement>('.image-compare-frame');
-    const handle = figure.querySelector<HTMLElement>('.image-compare-handle');
     const range = figure.querySelector<HTMLInputElement>('.image-compare-range');
-    if (!frame || !handle || !range) continue;
+    if (!frame || !range) continue;
     const sync = () => figure.style.setProperty('--compare-pos', `${range.value}%`);
     const setFromPointer = (event: PointerEvent) => {
       const rect = frame.getBoundingClientRect();
@@ -95,16 +147,18 @@ const setupImageCompare = (): void => {
       sync();
     };
     range.addEventListener('input', sync);
-    // ドラッグはつまみ (バー) からだけ始める。画像のほかの部分はクリックで拡大、
-    // 右クリックでその位置に見えている画像のコンテキストメニューを出すため、イベントを奪わない
-    handle.addEventListener('pointerdown', (event) => {
-      if (event.button !== 0) return;
-      event.preventDefault(); // テキスト選択や画像のドラッグを始めない
-      handle.setPointerCapture(event.pointerId);
+    frame.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return; // 右クリックはコンテキストメニューに任せる
+      if ((event.target as Element).closest('button')) return; // ズームボタン
+      frame.setPointerCapture(event.pointerId);
+      setFromPointer(event);
     });
-    handle.addEventListener('pointermove', (event) => {
-      if (handle.hasPointerCapture(event.pointerId)) setFromPointer(event);
+    frame.addEventListener('pointermove', (event) => {
+      if (frame.hasPointerCapture(event.pointerId)) setFromPointer(event);
     });
+    // マウスで押したまま動かしたときに、画像のドラッグ&ドロップを始めない
+    frame.addEventListener('dragstart', (event) => event.preventDefault());
+    setupImageCompareZoom(figure, frame);
     // 戻る操作でブラウザが入力値を復元した場合にも、バーの位置を値に合わせる
     sync();
   }

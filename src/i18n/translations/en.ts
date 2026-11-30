@@ -119,6 +119,7 @@ export const uiStrings: DefaultUIStrings = {
   'compare.before': 'Before',
   'compare.after': 'After',
   'compare.slider': 'Comparison position',
+  'compare.zoom': 'Enlarge comparison',
 
   // ── 目次 ────────────────────────────────────────────────────
   'toc.title': 'Contents',

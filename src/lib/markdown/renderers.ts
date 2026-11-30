@@ -135,8 +135,8 @@ function compareImage(side: 'before' | 'after', src: string, alt: string): strin
 /**
  * 同じサイズの画像 2 枚を、中央のバーを動かして比べる figure にする。
  * after を before の上に重ね、`--compare-pos` より左を clip-path で隠す。
- * ドラッグはつまみ (バー) が、キーボード操作は見えない range 入力が受け持つ。
- * 画像のほかの部分のクリックと右クリックは、その位置に見えている画像に届く。
+ * クリックとドラッグは post.ts が枠で受け、キーボード操作は見えない range 入力が受け持つ。
+ * 右クリックは、その位置に見えている画像に届く。拡大表示のボタンは post.ts が足す。
  * before / after のどちらかが無ければ空文字を返す。
  */
 export function renderImageCompare(data: ImageCompareData): string {
