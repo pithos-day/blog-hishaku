@@ -7,8 +7,13 @@ import test from 'node:test';
 import { rehypeImagePlaceholder } from '../src/lib/markdown/rehype-image-placeholder.ts';
 
 /** `<p>` (または `<a>`) に入った img を変換し、変換後の img を返す */
-function transformImage(src, { href } = {}) {
-  const img = { type: 'element', tagName: 'img', properties: { src, alt: '' }, children: [] };
+function transformImage(src, { href, style } = {}) {
+  const img = {
+    type: 'element',
+    tagName: 'img',
+    properties: { src, alt: '', style },
+    children: [],
+  };
   const parent = href
     ? { type: 'element', tagName: 'a', properties: { href }, children: [img] }
     : { type: 'element', tagName: 'p', properties: {}, children: [img] };
@@ -32,4 +37,14 @@ test('rehypeImagePlaceholder: 外部 URL や存在しない画像には実寸を
     /--img-w/,
   );
   assert.doesNotMatch(String(transformImage('/img/none.webp').properties.style), /--img-w/);
+});
+
+test('rehypeImagePlaceholder: 属性構文で付けた style を残し、後ろに置く', () => {
+  const img = transformImage('/img/plum.webp', { style: 'opacity:0.5;' });
+  assert.match(
+    img.properties.style,
+    /^--img-w:640;--img-h:960;opacity:0\.5$|;--img-w:640;--img-h:960;opacity:0\.5$/,
+  );
+  const linked = transformImage('/img/plum.webp', { href: '/', style: 'opacity:0.5' });
+  assert.match(linked.properties.style, /;opacity:0\.5$/);
 });

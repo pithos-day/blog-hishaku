@@ -13,12 +13,22 @@ import { SKIP, visit } from 'unist-util-visit';
 import { getLocalImageSize, imageSizeStyle } from '../image-size';
 import { getLqipGradient } from '../lqip';
 
-/** LQIP の背景と実寸の CSS 変数をまとめた style 値。どちらも無ければ undefined */
-function placeholderStyle(gradient: string | undefined, src: string): string | undefined {
+/**
+ * LQIP の背景と実寸の CSS 変数を、img にもともとある style (属性構文の `{style="..."}` など) に足した値。
+ * もとの style は後ろに置き、同じプロパティを書いた場合は書いた側を優先する。
+ * どれも無ければ undefined
+ */
+function placeholderStyle(
+  node: Element,
+  gradient: string | undefined,
+  src: string,
+): string | undefined {
   const size = getLocalImageSize(src);
+  const existing = typeof node.properties.style === 'string' ? node.properties.style.trim() : '';
   const declarations = [
     gradient ? `background-image:${gradient}` : '',
     size ? imageSizeStyle(size) : '',
+    existing.replace(/;+$/, ''),
   ].filter(Boolean);
   return declarations.length > 0 ? declarations.join(';') : undefined;
 }
@@ -46,7 +56,7 @@ export function rehypeImagePlaceholder() {
         };
         // 背景に敷くのは表示する画像の色なので、リンク先ではなく src から引く
         // (外部ページへのリンクでも LQIP を付ける)
-        const linkedStyle = placeholderStyle(getLqipGradient(src), src);
+        const linkedStyle = placeholderStyle(node, getLqipGradient(src), src);
         if (linkedStyle) {
           node.properties.style = linkedStyle;
         }
@@ -61,7 +71,7 @@ export function rehypeImagePlaceholder() {
         decoding: 'async',
         class: `${existingClass} markdown-image`.trim(),
       };
-      const style = placeholderStyle(gradient, src);
+      const style = placeholderStyle(node, gradient, src);
       if (style) {
         node.properties.style = style;
       }
