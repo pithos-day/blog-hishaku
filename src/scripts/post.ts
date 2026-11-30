@@ -78,27 +78,32 @@ const setupSpoilers = (): void => {
 
 /**
  * {% compare %} の画像比較: スライダーの値をバーの位置 (--compare-pos) に反映する。
- * range の標準のポインター操作はつまみからしかドラッグできないブラウザがある (iOS Safari など) ため、
- * ポインター操作は押した位置から値を求める。キーボード操作は range の標準の挙動に任せる。
+ * ポインター操作はつまみのドラッグで受け、押した位置から値を求める。
+ * キーボード操作とスクリーンリーダーは、見えない range 入力の標準の挙動に任せる。
  */
 const setupImageCompare = (): void => {
-  for (const range of document.querySelectorAll<HTMLInputElement>('.image-compare-range')) {
-    const figure = range.closest<HTMLElement>('.image-compare');
-    if (!figure) continue;
+  for (const figure of document.querySelectorAll<HTMLElement>('.image-compare')) {
+    const frame = figure.querySelector<HTMLElement>('.image-compare-frame');
+    const handle = figure.querySelector<HTMLElement>('.image-compare-handle');
+    const range = figure.querySelector<HTMLInputElement>('.image-compare-range');
+    if (!frame || !handle || !range) continue;
     const sync = () => figure.style.setProperty('--compare-pos', `${range.value}%`);
     const setFromPointer = (event: PointerEvent) => {
-      const rect = range.getBoundingClientRect();
+      const rect = frame.getBoundingClientRect();
       const percent = ((event.clientX - rect.left) / rect.width) * 100;
       range.value = String(Math.min(100, Math.max(0, percent)));
       sync();
     };
     range.addEventListener('input', sync);
-    range.addEventListener('pointerdown', (event) => {
-      range.setPointerCapture(event.pointerId);
-      setFromPointer(event);
+    // ドラッグはつまみ (バー) からだけ始める。画像のほかの部分はクリックで拡大、
+    // 右クリックでその位置に見えている画像のコンテキストメニューを出すため、イベントを奪わない
+    handle.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return;
+      event.preventDefault(); // テキスト選択や画像のドラッグを始めない
+      handle.setPointerCapture(event.pointerId);
     });
-    range.addEventListener('pointermove', (event) => {
-      if (range.hasPointerCapture(event.pointerId)) setFromPointer(event);
+    handle.addEventListener('pointermove', (event) => {
+      if (handle.hasPointerCapture(event.pointerId)) setFromPointer(event);
     });
     // 戻る操作でブラウザが入力値を復元した場合にも、バーの位置を値に合わせる
     sync();

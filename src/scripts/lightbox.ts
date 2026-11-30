@@ -1,7 +1,7 @@
 /**
  * 画像ライトボックス
  *
- * 本文の画像 (リンク内・絵文字画像・比較スライダーの画像を除く) をクリックすると <dialog> で全画面表示する。
+ * 本文の画像 (リンク内・絵文字画像を除く) をクリックすると <dialog> で全画面表示する。
  * Esc キー / 閉じるアイコン / 画像外 (レターボックス) クリックで閉じる。
  */
 
@@ -16,14 +16,9 @@ export function initLightbox(): void {
   images.forEach((image) => {
     // リンク内画像はスキップ (リンク先を開く挙動を優先)
     // 絵文字画像は拡大対象外
-    // 比較スライダーの画像はドラッグ操作と競合するため対象外
-    if (
-      image.closest('a') ||
-      image.classList.contains('emoji-image') ||
-      image.closest('.image-compare')
-    ) {
-      return;
-    }
+    // 比較スライダー ({% compare %}) の画像も対象にする。after は clip-path で隠れた側にはクリックが
+    // 届かないため、クリックした位置に見えている方の画像が開く (ドラッグはつまみだけが受け持つ)
+    if (image.closest('a') || image.classList.contains('emoji-image')) return;
 
     image.style.cursor = 'zoom-in';
     image.addEventListener('click', () => {
