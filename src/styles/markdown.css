@@ -835,18 +835,30 @@ kbd {
   overflow: hidden;
   border-radius: 0.5rem;
 }
+/* 読み込み前は実寸が分からず 0×0 になり LQIP が見えないため、rehype-image-placeholder が
+   付けた実寸の CSS 変数 (--img-w / --img-h) から縦横比を決める。
+   変数が無い画像 (外部 URL など) は aspect-ratio と width が無効になり、auto に戻る。 */
 .prose .markdown-image {
   display: block;
   max-width: 100%;
   height: auto;
   margin: 0;
   border-radius: 0.5rem;
+  aspect-ratio: var(--img-w) / var(--img-h);
 }
 /* 縦長画像が本文幅いっぱいに広がって画面より大きくなるのを防ぐ。
-   幅を明示した画像 ({width=320} など) は指定幅を優先して対象外にする。 */
+   幅を明示した画像 ({width=320} など) は指定幅を優先して対象外にする。
+   幅は高さ 70vh に収まる幅と実寸の幅の小さい方 (本文幅は max-width で抑える。
+   min() に 100% を入れると、fit-content の wrapper の中で幅が 0 になる)。 */
 .prose .markdown-image:not([width]) {
+  width: min(calc(var(--img-w) * 1px), calc(70vh * var(--img-w) / var(--img-h)));
   max-height: 70vh;
   object-fit: contain;
+}
+/* リンク内の画像 (figure 化しない) も、読み込み前から実寸の縦横比で枠を作る */
+.prose a > img:not([width]) {
+  width: calc(var(--img-w) * 1px);
+  aspect-ratio: var(--img-w) / var(--img-h);
 }
 .prose .markdown-image-caption {
   max-width: 100%;

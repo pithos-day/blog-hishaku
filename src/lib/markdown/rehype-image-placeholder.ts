@@ -5,10 +5,23 @@
  * - <a> 内の画像はリンクを壊さないよう figure ラップせず属性のみ付与
  * - figure のみで構成された <p> を unwrap (不正な <p><figure> 入れ子を解消)
  * - .cache/lqips.json があれば背景グラデーション (LQIP) を付与
+ * - サイト内の画像には実寸を CSS 変数 (--img-w / --img-h) で付与し、読み込み前から枠を作る
+ *   (枠が 0×0 のままだと LQIP が見えない)
  */
 import type { Element, Root, Text } from 'hast';
 import { SKIP, visit } from 'unist-util-visit';
+import { getLocalImageSize, imageSizeStyle } from '../image-size';
 import { getLqipGradient } from '../lqip';
+
+/** LQIP の背景と実寸の CSS 変数をまとめた style 値。どちらも無ければ undefined */
+function placeholderStyle(gradient: string | undefined, src: string): string | undefined {
+  const size = getLocalImageSize(src);
+  const declarations = [
+    gradient ? `background-image:${gradient}` : '',
+    size ? imageSizeStyle(size) : '',
+  ].filter(Boolean);
+  return declarations.length > 0 ? declarations.join(';') : undefined;
+}
 
 export function rehypeImagePlaceholder() {
   return (tree: Root) => {
@@ -23,6 +36,8 @@ export function rehypeImagePlaceholder() {
         ? node.properties.class.join(' ')
         : String(node.properties.class ?? '');
 
+      const src = typeof node.properties.src === 'string' ? node.properties.src : '';
+
       if (parent.type === 'element' && parent.tagName === 'a') {
         node.properties = {
           ...node.properties,
@@ -30,14 +45,13 @@ export function rehypeImagePlaceholder() {
           decoding: 'async',
         };
         const href = typeof parent.properties?.href === 'string' ? parent.properties.href : '';
-        const linkedGradient = getLqipGradient(href);
-        if (linkedGradient) {
-          node.properties.style = `background-image:${linkedGradient}`;
+        const linkedStyle = placeholderStyle(getLqipGradient(href), src);
+        if (linkedStyle) {
+          node.properties.style = linkedStyle;
         }
         return;
       }
 
-      const src = typeof node.properties.src === 'string' ? node.properties.src : '';
       const gradient = getLqipGradient(src);
 
       node.properties = {
@@ -46,8 +60,9 @@ export function rehypeImagePlaceholder() {
         decoding: 'async',
         class: `${existingClass} markdown-image`.trim(),
       };
-      if (gradient) {
-        node.properties.style = `background-image:${gradient}`;
+      const style = placeholderStyle(gradient, src);
+      if (style) {
+        node.properties.style = style;
       }
 
       const alt = typeof node.properties.alt === 'string' ? node.properties.alt.trim() : '';
