@@ -1,4 +1,5 @@
 import { t } from '../../i18n';
+import { getLocalImageSize, imageSizeStyle } from '../image-size';
 import { getLqipGradient } from '../lqip';
 import { escapeHtml, sanitizeCssColor } from './escape';
 
@@ -112,10 +113,19 @@ function nonEmptyString(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
 }
 
-/** 比較用の画像 1 枚分の img 要素 */
+/**
+ * 比較用の画像 1 枚分の img 要素。
+ * 実寸の CSS 変数は、読み込み前から枠の大きさを決めて LQIP を見せるために付ける
+ * (この HTML は rehype-raw まで生 HTML のままで、rehype-image-placeholder を通らない)。
+ */
 function compareImage(side: 'before' | 'after', src: string, alt: string): string {
   const gradient = getLqipGradient(src);
-  const style = gradient ? ` style="background-image:${escapeHtml(gradient)}"` : '';
+  const size = getLocalImageSize(src);
+  const declarations = [
+    gradient ? `background-image:${gradient}` : '',
+    size ? imageSizeStyle(size) : '',
+  ].filter(Boolean);
+  const style = declarations.length > 0 ? ` style="${escapeHtml(declarations.join(';'))}"` : '';
   return (
     `<img class="image-compare-img image-compare-${side}" src="${escapeHtml(src)}"` +
     ` alt="${escapeHtml(alt)}" loading="lazy" decoding="async"${style}>`

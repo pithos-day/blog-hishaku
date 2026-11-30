@@ -94,6 +94,18 @@ test('preprocessShokaMarkdown: {% compare %} を画像比較の figure に変換
   assert.doesNotMatch(actual, /\n/);
 });
 
+test('preprocessShokaMarkdown: compare のサイト内画像に実寸の CSS 変数を付ける', () => {
+  // public/img/plum.webp は 640×960。外部 URL は実寸を読まない
+  const actual = p(
+    '{% compare %}\nbefore: /img/plum.webp\nafter: https://example.com/b.webp\n{% endcompare %}',
+  );
+  assert.match(
+    actual,
+    /image-compare-before" src="\/img\/plum\.webp"[^>]*style="[^"]*--img-w:640;--img-h:960"/,
+  );
+  assert.doesNotMatch(actual.match(/<img[^>]*image-compare-after[^>]*>/)[0], /--img-w/);
+});
+
 test('preprocessShokaMarkdown: compare の position でバーの初期位置を決める', () => {
   const position = (value) =>
     p(`{% compare %}\nbefore: /a.webp\nafter: /b.webp\nposition: ${value}\n{% endcompare %}`).match(

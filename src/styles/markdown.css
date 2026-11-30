@@ -445,11 +445,16 @@
   margin: 0;
   background-size: cover;
 }
+/* 読み込み前は実寸が分からず 0×0 になるため、rehype-image-placeholder が付けた実寸の
+   CSS 変数から幅と縦横比を決める (高さ 70vh に収まる幅と実寸の幅の小さい方)。
+   変数が無い画像 (外部 URL など) は width が無効になり、auto に戻る。
+   min() に 100% を入れると fit-content の枠の幅が 0 になるため、本文幅は max-width で抑える */
 .prose .image-compare-before {
-  width: auto;
+  width: min(calc(var(--img-w) * 1px), calc(70vh * var(--img-w) / var(--img-h)));
   max-width: 100%;
   height: auto;
   max-height: 70vh;
+  aspect-ratio: var(--img-w) / var(--img-h);
 }
 .prose .image-compare-after {
   position: absolute;
