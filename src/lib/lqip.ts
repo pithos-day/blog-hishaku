@@ -11,8 +11,19 @@ import { loadCacheJson } from './cache';
 // 空のマップで続行し、getLqipGradient はすべて undefined を返す (placeholder なしで描画)
 const lqips = loadCacheJson<Record<string, string>>('lqips.json', {});
 
-function imagePathToKey(imagePath: string): string {
-  return imagePath.replace(/^\/img\//, '');
+/**
+ * 画像パスを lqips.json のキー (public/img/ からの相対パス) にする。
+ * Markdown の画像パスは HTML へ変換する時点でパーセントエンコードされる
+ * (`/img/梅.webp` → `/img/%E6%A2%85.webp`) ため、デコードしてからキーと照合する。
+ * frontmatter の cover のように未エンコードのパスで `%` を含むものはデコードできないので、そのまま使う。
+ */
+export function imagePathToKey(imagePath: string): string {
+  const pathname = imagePath.split(/[?#]/)[0].replace(/^\/img\//, '');
+  try {
+    return decodeURIComponent(pathname);
+  } catch {
+    return pathname;
+  }
 }
 
 /** compact 形式: 3色×6桁 (# なし)。3点は 135deg グラデーションの 0% / 50% / 100% */
