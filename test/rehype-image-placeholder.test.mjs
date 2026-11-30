@@ -7,10 +7,10 @@ import test from 'node:test';
 import { rehypeImagePlaceholder } from '../src/lib/markdown/rehype-image-placeholder.ts';
 
 /** `<p>` (または `<a>`) に入った img を変換し、変換後の img を返す */
-function transformImage(src, { linked = false } = {}) {
+function transformImage(src, { href } = {}) {
   const img = { type: 'element', tagName: 'img', properties: { src, alt: '' }, children: [] };
-  const parent = linked
-    ? { type: 'element', tagName: 'a', properties: { href: src }, children: [img] }
+  const parent = href
+    ? { type: 'element', tagName: 'a', properties: { href }, children: [img] }
     : { type: 'element', tagName: 'p', properties: {}, children: [img] };
   rehypeImagePlaceholder()({ type: 'root', children: [parent] });
   return img;
@@ -22,7 +22,7 @@ test('rehypeImagePlaceholder: サイト内の画像に実寸の CSS 変数を付
 });
 
 test('rehypeImagePlaceholder: リンク内の画像にも実寸の CSS 変数を付ける', () => {
-  const img = transformImage('/img/plum.webp', { linked: true });
+  const img = transformImage('/img/plum.webp', { href: '/img/plum.webp' });
   assert.match(img.properties.style, /(^|;)--img-w:640;--img-h:960$/);
 });
 

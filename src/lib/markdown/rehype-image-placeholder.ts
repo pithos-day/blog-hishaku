@@ -44,8 +44,9 @@ export function rehypeImagePlaceholder() {
           loading: 'lazy',
           decoding: 'async',
         };
-        const href = typeof parent.properties?.href === 'string' ? parent.properties.href : '';
-        const linkedStyle = placeholderStyle(getLqipGradient(href), src);
+        // 背景に敷くのは表示する画像の色なので、リンク先ではなく src から引く
+        // (外部ページへのリンクでも LQIP を付ける)
+        const linkedStyle = placeholderStyle(getLqipGradient(src), src);
         if (linkedStyle) {
           node.properties.style = linkedStyle;
         }
