@@ -3,6 +3,23 @@
 このプロジェクトの主な変更点を記録する。
 形式は [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/) に、バージョニングは [Semantic Versioning](https://semver.org/lang/ja/) に従う。
 
+## [1.4.0] - 2026-11-30
+
+### Added
+
+- `{% compare %}` の画像にカーソルを乗せると右上に出るズームボタンを追加（比較できる状態のまま拡大表示できる）
+
+### Changed
+
+- `{% compare %}` で右クリックしたときに、その位置に見えている方の画像のコンテキストメニューを出すように変更
+
+### Fixed
+
+- 本文画像と `{% compare %}` の画像で、読み込み前に LQIP が表示されない問題を修正
+- ファイル名に日本語や空白を含む本文画像に LQIP が付かない問題を修正
+- 外部ページへリンクした本文画像に LQIP が付かない問題を修正
+- 本文画像にもとからある `style` が LQIP の `style` で上書きされる問題を修正
+
 ## [1.3.0] - 2026-11-30
 
 ### Added
@@ -150,6 +167,7 @@
 - Umami によるアクセス解析の設定
 - Cloudflare へのデプロイ対応
 
+[1.4.0]: https://github.com/pithos-day/blog-hishaku/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/pithos-day/blog-hishaku/compare/v1.2.1...v1.3.0
 [1.2.1]: https://github.com/pithos-day/blog-hishaku/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/pithos-day/blog-hishaku/compare/v1.1.1...v1.2.0
